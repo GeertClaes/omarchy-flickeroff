@@ -1,0 +1,269 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.geertclaes.flickeroff",
+  "name": "FlickerOff",
+  "version": "0.1.0",
+  "author": "Geert Claes",
+  "license": "MIT",
+  "homepage": "https://github.com/GeertClaes/omarchy-flickeroff",
+  "description": "FlickerOff: an on-screen mimic of the MacBook Touch Bar for Omarchy. A floating, themed, clickable key strip that follows Fn (icons <-> F1-F12), a guide for finding the real keys once a flickering panel is turned off.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "FlickerOff",
+    "description": "Toggle the FlickerOff on-screen Touch Bar guide",
+    "category": "Hardware",
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": {
+      "showBarIcon": true,
+      "showOnStart": false,
+      "layout": "auto",
+      "clickable": true,
+      "screenName": "eDP-1",
+      "followTheme": true,
+      "showBackground": false,
+      "backgroundOpacity": 85,
+      "keyOpacity": 100,
+      "stripHeight": 56,
+      "cornerRadius": 11,
+      "iconScale": 125,
+      "fnFontSize": 16,
+      "showOutline": false,
+      "preset": "mbp13-2020",
+      "marginLeft": 185,
+      "marginRight": 125,
+      "specialInsetLeft": 118,
+      "specialInsetRight": 127,
+      "bottomMargin": 6,
+      "fnInset": 46,
+      "fnSpacing": 13,
+      "keyGap": 11,
+      "outerGroupGap": 78,
+      "midGroupGap": 82
+    },
+    "schema": [
+      {
+        "key": "showBarIcon",
+        "type": "boolean",
+        "label": "Show bar icon",
+        "defaultValue": true,
+        "description": "A keyboard icon in the Omarchy bar that toggles the overlay. Off = keybind/IPC only."
+      },
+      {
+        "key": "showOnStart",
+        "type": "boolean",
+        "label": "Show overlay at login",
+        "defaultValue": false
+      },
+      {
+        "key": "layout",
+        "type": "enum",
+        "label": "Layout",
+        "options": [
+          "auto",
+          "media",
+          "function"
+        ],
+        "defaultValue": "auto",
+        "description": "auto follows the real Touch Bar (Fn switches to F1-F12); media / function pin one layout."
+      },
+      {
+        "key": "clickable",
+        "type": "boolean",
+        "label": "Clickable keys",
+        "defaultValue": true,
+        "description": "Off = visual guide only; clicks pass through the overlay."
+      },
+      {
+        "key": "screenName",
+        "type": "string",
+        "label": "Screen",
+        "defaultValue": "eDP-1",
+        "description": "Output the overlay is drawn on (hyprctl monitors). Falls back to the first screen."
+      },
+      {
+        "key": "followTheme",
+        "type": "boolean",
+        "label": "Follow Omarchy theme",
+        "defaultValue": true,
+        "description": "Off = Catppuccin Mocha."
+      },
+      {
+        "key": "showBackground",
+        "type": "boolean",
+        "label": "Show bar background",
+        "defaultValue": false,
+        "description": "Draw a bar behind the keys. Off = only floating keys."
+      },
+      {
+        "key": "backgroundOpacity",
+        "type": "integer",
+        "label": "Background opacity (%)",
+        "min": 0,
+        "max": 100,
+        "step": 5,
+        "defaultValue": 85
+      },
+      {
+        "key": "keyOpacity",
+        "type": "integer",
+        "label": "Key opacity (%)",
+        "min": 10,
+        "max": 100,
+        "step": 5,
+        "defaultValue": 100
+      },
+      {
+        "key": "stripHeight",
+        "type": "integer",
+        "label": "Strip height (px)",
+        "min": 24,
+        "max": 120,
+        "step": 2,
+        "defaultValue": 56
+      },
+      {
+        "key": "cornerRadius",
+        "type": "integer",
+        "label": "Key corner radius (px)",
+        "min": 0,
+        "max": 40,
+        "step": 1,
+        "defaultValue": 11
+      },
+      {
+        "key": "iconScale",
+        "type": "integer",
+        "label": "Icon size (%)",
+        "min": 50,
+        "max": 250,
+        "step": 5,
+        "defaultValue": 125
+      },
+      {
+        "key": "fnFontSize",
+        "type": "integer",
+        "label": "F-key label size (px)",
+        "min": 8,
+        "max": 40,
+        "step": 1,
+        "defaultValue": 16
+      },
+      {
+        "key": "showOutline",
+        "type": "boolean",
+        "label": "Show calibration outline",
+        "defaultValue": false,
+        "description": "Outline the strip in the accent colour while you line it up with the real Touch Bar."
+      },
+      {
+        "key": "preset",
+        "type": "enum",
+        "label": "Geometry preset",
+        "options": [
+          "mbp13-2020",
+          "custom"
+        ],
+        "defaultValue": "mbp13-2020",
+        "description": "mbp13-2020 = tuned for the 13-inch 2020 MacBook Pro. custom = use the geometry values below."
+      },
+      {
+        "key": "marginLeft",
+        "type": "integer",
+        "label": "[custom] Left margin (px)",
+        "min": 0,
+        "max": 1200,
+        "step": 1,
+        "defaultValue": 185,
+        "description": "Screen edge to the left edge of the Touch Bar glass."
+      },
+      {
+        "key": "marginRight",
+        "type": "integer",
+        "label": "[custom] Right margin (px)",
+        "min": 0,
+        "max": 1200,
+        "step": 1,
+        "defaultValue": 125,
+        "description": "Screen edge to the right edge of the Touch Bar glass."
+      },
+      {
+        "key": "specialInsetLeft",
+        "type": "integer",
+        "label": "[custom] Icon layout inset, left (px)",
+        "min": 0,
+        "max": 600,
+        "step": 1,
+        "defaultValue": 118
+      },
+      {
+        "key": "specialInsetRight",
+        "type": "integer",
+        "label": "[custom] Icon layout inset, right (px)",
+        "min": 0,
+        "max": 600,
+        "step": 1,
+        "defaultValue": 127
+      },
+      {
+        "key": "bottomMargin",
+        "type": "integer",
+        "label": "[custom] Bottom margin (px)",
+        "min": 0,
+        "max": 200,
+        "step": 1,
+        "defaultValue": 6
+      },
+      {
+        "key": "fnInset",
+        "type": "integer",
+        "label": "[custom] F-key row inset (px)",
+        "min": 0,
+        "max": 300,
+        "step": 1,
+        "defaultValue": 46
+      },
+      {
+        "key": "fnSpacing",
+        "type": "integer",
+        "label": "[custom] F-key spacing (px)",
+        "min": 0,
+        "max": 80,
+        "step": 1,
+        "defaultValue": 13
+      },
+      {
+        "key": "keyGap",
+        "type": "integer",
+        "label": "[custom] Key gap inside a group (px)",
+        "min": 0,
+        "max": 80,
+        "step": 1,
+        "defaultValue": 11
+      },
+      {
+        "key": "outerGroupGap",
+        "type": "integer",
+        "label": "[custom] Outer group gap (px)",
+        "min": 0,
+        "max": 300,
+        "step": 1,
+        "defaultValue": 78
+      },
+      {
+        "key": "midGroupGap",
+        "type": "integer",
+        "label": "[custom] Middle group gap (px)",
+        "min": 0,
+        "max": 300,
+        "step": 1,
+        "defaultValue": 82
+      }
+    ]
+  }
+}

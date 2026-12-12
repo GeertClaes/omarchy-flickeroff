@@ -1,0 +1,118 @@
+# FlickerOff
+
+An on-screen Touch Bar guide for Omarchy. Turn off the flickering physical Touch Bar on a T2 MacBook and use FlickerOff on the screen above it to see where the keys are.
+
+FlickerOff draws a floating strip of rounded keys where the physical Touch Bar sits. It is a *guide* — when the real panel is dark, flickering, or you just want to find a key by eye — and the keys are clickable too.
+
+- **Icons mode** – the 10 special keys in 4 groups: display brightness −/+, keyboard backlight −/+, rewind / play-pause / forward, mute / volume −/+. Mac-style icons, drawn on a canvas.
+- **Fn mode** – hold `Fn` and the strip switches live to `F1`–`F12`, exactly like the hardware (it reads the `hid-appletb-kbd` driver mode from sysfs, no extra permissions).
+- **Follows your theme** – colours come from the active Omarchy theme (falls back to Catppuccin Mocha).
+- **Clickable** – brightness and volume go through Omarchy's own scripts, media keys through MPRIS. Turn it off and it becomes a click-through visual guide.
+
+It does **not** drive the physical Touch Bar (that is what MarchyBar, touchbard, tiny-dfr and friends do). It only draws an overlay, so it works alongside any of them — or with the physical panel switched off.
+
+Tuned and tested on a 13" 2020 MacBook Pro (T2) running Omarchy. Other models: use `"preset": "custom"` (see below).
+
+## Install
+
+```sh
+omarchy plugin add https://github.com/GeertClaes/omarchy-flickeroff --enable
+```
+
+`--enable` places the keyboard icon in the bar (right section by default). Click it to show/hide the overlay.
+
+Test a local checkout before publishing:
+
+```sh
+omarchy plugin validate ~/Projects/omarchy-flickeroff
+omarchy plugin add file://$HOME/Projects/omarchy-flickeroff --enable   # needs a git checkout (git init + commit)
+```
+
+## Toggle with a keybind
+
+```sh
+omarchy-shell io.github.geertclaes.flickeroff toggle   # also: show | hide | status
+```
+
+Omarchy 4.x Hyprland (`~/.config/hypr/bindings.lua`):
+
+```lua
+o.bind("SUPER + ALT + T", "Toggle on-screen Touch Bar", "omarchy-shell io.github.geertclaes.flickeroff toggle")
+```
+
+On a Mac keyboard that is ⌘ + ⌥ + T. (`omarchy-shell shell toggle io.github.geertclaes.flickeroff` works too.)
+
+## Settings
+
+The widget's entry in `~/.config/omarchy/shell.json` carries the options (the manifest also declares them as a schema for Omarchy's widget editor):
+
+```json
+{ "id": "io.github.geertclaes.flickeroff", "showBackground": true, "backgroundOpacity": 70, "iconScale": 140 }
+```
+
+| Option | Default | What it does |
+|---|---|---|
+| `showBarIcon` | `true` | Keyboard icon in the bar. Off = keybind / IPC only. |
+| `showOnStart` | `false` | Show the overlay at login. |
+| `layout` | `"auto"` | `auto` follows the real Touch Bar (Fn → F-keys); `media` / `function` pin one layout. |
+| `clickable` | `true` | Off = visual guide only, clicks pass through. |
+| `screenName` | `"eDP-1"` | Output to draw on (`hyprctl monitors`). Falls back to the first screen. |
+| `followTheme` | `true` | Omarchy theme colours; off = Catppuccin Mocha. |
+| `showBackground` | `false` | Draw a bar behind the keys (off = floating keys only). |
+| `backgroundOpacity` | `85` | Bar background opacity, 0–100 %. |
+| `keyOpacity` | `100` | Key opacity, 10–100 %. |
+| `stripHeight` | `56` | Strip height in px. |
+| `cornerRadius` | `11` | Key corner radius in px. |
+| `iconScale` | `125` | Icon size in %. |
+| `fnFontSize` | `16` | F-key label size in px. |
+| `showOutline` | `false` | Accent-coloured outline of the strip, for calibrating. |
+| `preset` | `"mbp13-2020"` | `mbp13-2020` or `custom`. |
+| `marginLeft`, `marginRight` | 185, 125 | *custom only.* Screen edge → Touch Bar glass edge. |
+| `specialInsetLeft`, `specialInsetRight` | 118, 127 | *custom only.* Inset of the icon layout inside the glass. |
+| `bottomMargin` | 6 | *custom only.* |
+| `fnInset`, `fnSpacing` | 46, 13 | *custom only.* F-key row margin and gap. |
+| `keyGap`, `outerGroupGap`, `midGroupGap` | 11, 78, 82 | *custom only.* Gap in a group / between groups 1-2 and 3-4 / between groups 2-3. |
+
+All lengths are logical pixels on the chosen output (the 13" panel is 2048 wide).
+
+### Other MacBook Pro models (15" / 16", other scales)
+
+Only the 13" 2020 geometry is measured. For another machine set `"preset": "custom"`, turn on `"showOutline": true`, switch the real Touch Bar on (see below) and nudge `marginLeft` / `marginRight` until the outline sits on the glass, then adjust the two `specialInset*` values and the three gap values until each key lands on a real one. Presets for more models are welcome as pull requests (`Presets.js`).
+
+## Turning off the flickering physical Touch Bar (T2 Macs)
+
+On some T2 MacBooks the physical Touch Bar flickers. The full fix has two parts: keep the panel dark across reboots and resume, and then use FlickerOff on the screen above it as your guide.
+
+1. Create `/etc/modprobe.d/appletb.conf` so the panel starts dark and never dims itself:
+
+```sh
+printf 'options hid_appletb_bl brightness=0\noptions hid_appletb_kbd autodim=0\n' | sudo tee /etc/modprobe.d/appletb.conf
+```
+
+2. Mask the backlight restore service, so systemd does not bring the old brightness back:
+
+```sh
+sudo systemctl mask systemd-backlight@backlight:appletb_backlight.service
+```
+
+3. Reboot for the modprobe options to take effect.
+
+To light the panel again temporarily, for example while calibrating the alignment:
+
+```sh
+echo 2 | sudo tee /sys/class/backlight/appletb_backlight/brightness   # on (0-2)
+echo 0 | sudo tee /sys/class/backlight/appletb_backlight/brightness   # off
+```
+
+While the panel is dark the driver mode is still readable, so FlickerOff keeps following `Fn`.
+
+## How it works
+
+- A bar-widget plugin (`BarWidget.qml`) provides the icon, the IPC target and a per-monitor "leader" that owns the overlay.
+- `TouchBarOverlay.qml` is a Quickshell `PanelWindow` on the overlay layer (no keyboard focus, no exclusive zone).
+- `Presets.js` resolves, clamps and defaults the widget's settings (unit-tested: `node tests/presets.test.mjs`).
+- `Icon.qml` draws the Mac-style icons on a Canvas, tinted with the theme.
+
+## License
+
+MIT
