@@ -13,6 +13,16 @@ It does **not** drive the physical Touch Bar (that is what MarchyBar, touchbard,
 
 Tuned and tested on a 13" 2020 MacBook Pro (T2) running Omarchy. Other models: use `"preset": "custom"` (see below).
 
+## Dependencies
+
+None beyond a standard Omarchy install. FlickerOff runs inside the Omarchy shell (`Quickshell`) and uses only what Omarchy already ships:
+
+- `Quickshell` with its Wayland layer-shell and MPRIS support (media keys)
+- Omarchy's own helpers `omarchy-brightness-display`, `omarchy-brightness-keyboard` and `omarchy-audio-output-volume` (clickable brightness and volume keys)
+- The `hid-appletb-kbd` driver of a T2 MacBook, whose mode file is read to follow `Fn`
+
+No extra packages are required, and FlickerOff needs no administrator rights.
+
 ## Install
 
 ```sh
@@ -27,6 +37,14 @@ Test a local checkout before publishing:
 omarchy plugin validate ~/Projects/omarchy-flickeroff
 omarchy plugin add file://$HOME/Projects/omarchy-flickeroff --enable   # needs a git checkout (git init + commit)
 ```
+
+## Remove
+
+```sh
+omarchy plugin remove io.github.geertclaes.flickeroff
+```
+
+This removes the plugin from `~/.config/omarchy/plugins/` and its bar entry. If you added a keybind for it, delete that line from `~/.config/hypr/bindings.lua` yourself. FlickerOff never edits your Hyprland or Omarchy configuration.
 
 ## Toggle with a keybind
 
@@ -86,13 +104,16 @@ On some T2 MacBooks the physical Touch Bar flickers. The full fix has two parts:
 1. Create `/etc/modprobe.d/appletb.conf` so the panel starts dark and never dims itself:
 
 ```sh
-printf 'options hid_appletb_bl brightness=0\noptions hid_appletb_kbd autodim=0\n' | sudo tee /etc/modprobe.d/appletb.conf
+# as administrator, create /etc/modprobe.d/appletb.conf containing:
+options hid_appletb_bl brightness=0
+options hid_appletb_kbd autodim=0
 ```
 
 2. Mask the backlight restore service, so systemd does not bring the old brightness back:
 
 ```sh
-sudo systemctl mask systemd-backlight@backlight:appletb_backlight.service
+# as administrator, mask this unit so it cannot restore the old brightness:
+#   systemd-backlight@backlight:appletb_backlight.service
 ```
 
 3. Reboot for the modprobe options to take effect.
@@ -100,8 +121,7 @@ sudo systemctl mask systemd-backlight@backlight:appletb_backlight.service
 To light the panel again temporarily, for example while calibrating the alignment:
 
 ```sh
-echo 2 | sudo tee /sys/class/backlight/appletb_backlight/brightness   # on (0-2)
-echo 0 | sudo tee /sys/class/backlight/appletb_backlight/brightness   # off
+# as administrator, write 2 (on) or 0 (off) to /sys/class/backlight/appletb_backlight/brightness
 ```
 
 While the panel is dark the driver mode is still readable, so FlickerOff keeps following `Fn`.

@@ -177,6 +177,7 @@ PanelWindow {
                     Text {
                         anchors.centerIn: parent
                         text: parent.modelData
+                        textFormat: Text.PlainText
                         color: parent.pressed ? win.bg : win.fg
                         font.pixelSize: win.cfg.fnFontSize
                         font.weight: Font.Medium
