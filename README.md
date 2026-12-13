@@ -99,9 +99,30 @@ Only the 13" 2020 geometry is measured. For another machine set `"preset": "cust
 
 ## Turning off the flickering physical Touch Bar (T2 Macs)
 
-On some T2 MacBooks the physical Touch Bar flickers. The full fix has two parts: keep the panel dark across reboots and resume, and then use FlickerOff on the screen above it as your guide.
+On some T2 MacBooks the physical Touch Bar flickers. Keeping it dark permanently requires a few system-level steps because of how the T2 kernel drivers load:
 
-1. Create `/etc/modprobe.d/appletb.conf` so the panel starts dark and never dims itself:
+- On Omarchy T2 installs, `t2bce_vhci` loads in the **initramfs** (so the keyboard works at the LUKS unlock prompt), which loads `hid_appletb_bl` and `hid_appletb_kbd` before `/` is mounted — so `/etc/modprobe.d/appletb.conf` is ignored unless the initramfs is rebuilt. If `autodim` stays enabled, waking from idle resets brightness back to `2` on the next keypress.
+- Even with `brightness=0` and `autodim=0`, `hid_appletb_kbd` unconditionally sets brightness back to `2` when it probes at boot, so a udev rule is needed to power the backlight down (`bl_power=4`).
+- Waking from suspend can re-light the panel on T2 hardware, so a `systemd/system-sleep` hook turns it back off on resume.
+
+### Option A: Opt-in helper script
+
+The repository includes an auditable, opt-in script at `scripts/touchbar-backlight.sh`. FlickerOff itself **never** runs it — run it manually only if you want it to apply or revert the system changes below:
+
+```sh
+# inspect current runtime and persistent state (no administrator rights needed)
+./scripts/touchbar-backlight.sh status
+
+# as administrator: disable persistently, revert, or toggle temporarily for calibration
+./scripts/touchbar-backlight.sh disable
+./scripts/touchbar-backlight.sh enable
+./scripts/touchbar-backlight.sh temp-on
+./scripts/touchbar-backlight.sh temp-off
+```
+
+### Option B: Manual steps
+
+1. Create `/etc/modprobe.d/appletb.conf` so `hid_appletb_bl` starts dark and `hid_appletb_kbd` never auto-dims or restores brightness on keypress:
 
 ```sh
 # as administrator, create /etc/modprobe.d/appletb.conf containing:
@@ -109,20 +130,36 @@ options hid_appletb_bl brightness=0
 options hid_appletb_kbd autodim=0
 ```
 
-2. Mask the backlight restore service, so systemd does not bring the old brightness back:
+2. Rebuild the initramfs / UKI so `/etc/modprobe.d/appletb.conf` is bundled into early boot (on Omarchy with Limine, run `limine-mkinitcpio` as administrator; otherwise `mkinitcpio -P`).
 
-```sh
-# as administrator, mask this unit so it cannot restore the old brightness:
-#   systemd-backlight@backlight:appletb_backlight.service
+3. Add a udev rule at `/etc/udev/rules.d/99-appletb-off.rules` to power down the backlight after `hid_appletb_kbd` probes at boot (setting `bl_power="4"` puts `appletb_backlight` in powerdown so brightness writes cannot re-light it):
+
+```udev
+ACTION=="add", SUBSYSTEM=="backlight", KERNEL=="appletb_backlight", ATTR{bl_power}="4", ATTR{brightness}="0"
 ```
 
-3. Reboot for the modprobe options to take effect.
+4. Mask `systemd-backlight@backlight:appletb_backlight.service` so systemd does not save or restore the old brightness.
 
-To light the panel again temporarily, for example while calibrating the alignment:
+5. Add an executable resume hook at `/etc/systemd/system-sleep/appletb-off` so the Touch Bar stays off after suspend:
 
 ```sh
-# as administrator, write 2 (on) or 0 (off) to /sys/class/backlight/appletb_backlight/brightness
+#!/bin/sh
+if [ "$1" = "post" ]; then
+  sleep 0.5
+  echo 0 > /sys/class/backlight/appletb_backlight/bl_power
+  echo 1 > /sys/class/backlight/appletb_backlight/brightness
+  sleep 0.1
+  echo 0 > /sys/class/backlight/appletb_backlight/brightness
+  echo 4 > /sys/class/backlight/appletb_backlight/bl_power
+fi
 ```
+
+6. Apply immediately (without waiting for a reboot) by writing as administrator:
+   - `0` to `/sys/module/hid_appletb_kbd/parameters/autodim`
+   - `4` to `/sys/class/backlight/appletb_backlight/bl_power`
+   - `0` to `/sys/class/backlight/appletb_backlight/brightness`
+
+To light the panel again temporarily, for example while calibrating the alignment, write (as administrator) `0` to `/sys/class/backlight/appletb_backlight/bl_power` and `2` to `brightness`; write `4` to `bl_power` and `0` to `brightness` when done.
 
 While the panel is dark the driver mode is still readable, so FlickerOff keeps following `Fn`.
 
